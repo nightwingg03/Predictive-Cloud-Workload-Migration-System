@@ -45,3 +45,22 @@ Servers do not crash symmetrically; certain configurations or users present heav
 *   **Exposure Baseline:** User_Session_Count maps cumulative connection interactions.
 *   **Historical Failure Imprint:** User_Cumulative_Failures employs structurally sound shifting $t \rightarrow t-1$ via a .shift(1).expanding().sum() to tally total previous faults without cheating and inspecting the final total beforehand.
 *   **Behavioral Volatility Index:** User_Resubmission_Volatility generates a specific user’s structural failure frequency ratio. Incorporating this guides the classification tree away from blindly predicting a crash on typically safe networks, acting as a massive secondary suppresser for False Positives.
+
+---
+
+## 3. WebRTC Telecommunications Protocol Mapping (35 U.S.C. §101 Defense)
+To satisfy patent subject matter eligibility requirements under 35 U.S.C. §101, cloud physical metrics are mapped to explicit telecommunication streaming quality variables:
+* **WebRTC_PacketLoss_Ratio (PLR):** Modeled from Proxy_SessionLoad and memory velocity to track RTP packet drops under buffer congestion.
+* **WebRTC_Jitter_Acceleration (JA):** 2nd derivative packet delay variation calculated from differential latency slope.
+* **WebRTC_FrameDrop_Rate (FDR):** Video encoding frame drop percentage driven by Peak-to-Average CPU exertion.
+* **WebRTC_ICE_Handoff_Delay:** Estimated interactive connectivity establishment handoff latency in milliseconds.
+
+
+---
+
+## 4. Utility-Optimal Handoff Decision Matrix (Cost-Aware Controller)
+To prevent unnecessary handoffs for low-priority sessions or congested networks, the architecture evaluates a physical trade-off matrix prior to issuing migration commands:
+* **Expected Risk of Inaction:** R_inaction(t) = P_ensemble(t) * C_crash * Proxy_PatientPriority(t)
+* **Physical Migration Handoff Cost:** C_handoff(t) = C_base + 0.01 * WebRTC_ICE_Handoff_Delay(t) + 0.1 * Proxy_SessionLoad(t)
+* **Utility Trigger Rule:** Migration is dispatched iff Hysteresis is active AND R_inaction(t) > C_handoff(t).
+

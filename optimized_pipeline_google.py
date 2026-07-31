@@ -17,9 +17,11 @@ warnings.filterwarnings('ignore')
 print("=== STAGE 1: RAM-Optimized Data Loading & Feature Engineering ===")
 start_time = time.time()
 
-# 1. Load data and aggressively downcast memory types
-DATA_DIR = r"c:\Users\harsh\OneDrive\Desktop\Cloud Project"
+DATA_DIR = os.path.dirname(os.path.abspath(__file__))
 INPUT_FILE = os.path.join(DATA_DIR, "dataset_clean.csv")
+if not os.path.exists(INPUT_FILE):
+    DATA_DIR = r"c:\Users\harsh\Desktop\Projects\Cloud Project"
+    INPUT_FILE = os.path.join(DATA_DIR, "dataset_clean.csv")
 
 def reduce_mem_usage(df):
     """Iterate through all columns and modify data types to reduce memory usage."""
@@ -156,6 +158,18 @@ df['CPU_to_Mem_Gap'] = (df['CPU_EMA'] - df['Mem_EMA']).astype(np.float16)
 # We add +1 instead of +1e-5 to avoid exploding division that causes 'inf' in float16
 df['Mem_to_CPU_Ratio'] = (df['mem_util_percent'] / (df['cpu_util_percent'] + 1)).clip(upper=1000).astype(np.float16)
 
+# PATENT REQUIREMENT (35 U.S.C. §101): WebRTC Telemedicine Stream Quality Protocol Features
+# Formulating real-time telecommunications protocol stream variables from cloud physics
+df['WebRTC_PacketLoss_Ratio'] = np.clip((df['Proxy_SessionLoad'] / 100.0) * (1.0 + np.maximum(0, df['Mem_Velocity'])), 0.0, 1.0).astype(np.float16)
+
+if grp is not None:
+    df['WebRTC_Jitter_Acceleration'] = grp['Proxy_HardwareLatency_Trend_Slope'].diff().fillna(0).astype(np.float16)
+else:
+    df['WebRTC_Jitter_Acceleration'] = df['Proxy_HardwareLatency_Trend_Slope'].diff().fillna(0).astype(np.float16)
+
+df['WebRTC_FrameDrop_Rate'] = np.clip((df['CPU_PAR'] * df['cpu_util_percent']) / 100.0, 0.0, 1.0).astype(np.float16)
+df['WebRTC_ICE_Handoff_Delay'] = np.clip((df['Proxy_HardwareLatency'] * (1.0 + np.abs(df['CPU_MACD']))), 0.0, 10000.0).astype(np.float16)
+
 FEATURES = [
     'cpu_util_percent', 'mem_util_percent', 'Proxy_PatientPriority', 'Proxy_HardwareLatency', 
     'Proxy_SessionLoad', 'CPU_EMA', 'Mem_EMA', 'Mem_Velocity', 'Mem_Acceleration', 
@@ -163,10 +177,11 @@ FEATURES = [
     'CPU_EMA_Long', 'Mem_EMA_Long', 'CPU_MACD', 'Mem_MACD',
     'CPU_Velocity', 'CPU_Acceleration', 'CPU_Sustained_Effort', 'CPU_to_Mem_Gap',
     'User_Session_Count', 'User_Resubmission_Volatility',
-    'CPU_PAR', 'Mem_PAR', 'CPU_Volatility_Score'
+    'CPU_PAR', 'Mem_PAR', 'CPU_Volatility_Score',
+    'WebRTC_PacketLoss_Ratio', 'WebRTC_Jitter_Acceleration', 'WebRTC_FrameDrop_Rate', 'WebRTC_ICE_Handoff_Delay'
 ]
 
-X = df[FEATURES].fillna(0)
+X = df[FEATURES].replace([np.inf, -np.inf], np.nan).fillna(0)
 y = df['Target_Next_Step_Violation']
 
 print(f"Data Prep Time: {time.time() - start_time:.2f}s | Rows: {len(X)} | Violations: {y.sum()}")
@@ -349,7 +364,7 @@ lstm_probs_test_raw, test_mask = get_lstm_probs(test_indices, global_collections
 print(f"Total LSTM Time: {time.time() - start_time:.2f}s")
 
 
-print("\n=== STAGE 4: Optimized Soft-Voting Ensemble & Evaluation ===")
+print("\n=== STAGE 4: Adaptive Kinematic Gating Ensemble & Evaluation ===")
 
 # Pad the missing test probabilities (the ones that occurred in the first 15 mins) with XGBoost's guess 
 # so arrays align perfectly for evaluation.
@@ -361,10 +376,40 @@ lstm_probs_aligned_test = np.zeros(len(xgb_probs_test))
 lstm_probs_aligned_test[test_mask] = lstm_probs_test_raw[test_mask]
 lstm_probs_aligned_test[~test_mask] = xgb_probs_test[~test_mask]
 
-# Soft Voting: Tuned structurally by Walk-Forward + Optuna combination
-# 70% tabular strength, 30% temporal trend strength
-ensemble_probs_val = (xgb_probs_val * 0.70) + (lstm_probs_aligned_val * 0.30)
-ensemble_probs_test = (xgb_probs_test * 0.70) + (lstm_probs_aligned_test * 0.30)
+# PATENT CORE: Adaptive Kinematic Gating Unit
+# Replaces static (0.70/0.30) soft-voting with dynamic, row-wise kinematic trust allocation
+def compute_adaptive_gating_weights(X_df, alpha_min=0.20, alpha_max=0.80):
+    cpu_macd = np.abs(X_df['CPU_MACD'].values.astype(np.float32))
+    mem_macd = np.abs(X_df['Mem_MACD'].values.astype(np.float32))
+    cpu_accel = np.abs(X_df['CPU_Acceleration'].values.astype(np.float32))
+    mem_accel = np.abs(X_df['Mem_Acceleration'].values.astype(np.float32))
+    cpu_par = np.maximum(0.0, X_df['CPU_PAR'].values.astype(np.float32) - 1.0)
+    webrtc_jitter = np.abs(X_df['WebRTC_Jitter_Acceleration'].values.astype(np.float32))
+    webrtc_plr = X_df['WebRTC_PacketLoss_Ratio'].values.astype(np.float32)
+    
+    def robust_norm(arr):
+        s = np.std(arr)
+        return (arr - np.mean(arr)) / (s + 1e-5) if s > 1e-6 else np.zeros_like(arr)
+        
+    v_comp = (robust_norm(cpu_macd) + 0.5 * robust_norm(mem_macd) + 
+              2.0 * robust_norm(cpu_accel) + 1.0 * robust_norm(mem_accel) + 
+              0.5 * robust_norm(cpu_par) + 1.5 * robust_norm(webrtc_jitter) + 
+              1.0 * robust_norm(webrtc_plr))
+              
+    v_score = 1.0 / (1.0 + np.exp(-v_comp))
+    alpha_xgb = alpha_max - (alpha_max - alpha_min) * v_score
+    beta_lstm = 1.0 - alpha_xgb
+    return alpha_xgb, beta_lstm, v_score
+
+alpha_val, beta_val, v_val = compute_adaptive_gating_weights(X_val)
+alpha_test, beta_test, v_test = compute_adaptive_gating_weights(X_test)
+
+ensemble_probs_val = (alpha_val * xgb_probs_val) + (beta_val * lstm_probs_aligned_val)
+ensemble_probs_test = (alpha_test * xgb_probs_test) + (beta_test * lstm_probs_aligned_test)
+
+print(f"Adaptive Gating Metrics (Val Set)  -> XGB Weight (Alpha): Mean={alpha_val.mean():.4f}, Min={alpha_val.min():.4f}, Max={alpha_val.max():.4f}")
+print(f"Adaptive Gating Metrics (Test Set) -> XGB Weight (Alpha): Mean={alpha_test.mean():.4f}, Min={alpha_test.min():.4f}, Max={alpha_test.max():.4f}")
+
 
 print("\n--- OPTIMIZING PROBABILITY THRESHOLD FOR HIGH RECALL (F2 SCORE) ON VAL SET ---")  
 # AUDIT FIX 5.C: Optimization leakage. Optimization happens strictly on the Validation set.
@@ -388,11 +433,37 @@ for thresh in np.arange(0.05, 0.9, 0.05):
 
 print(f"Optimal F2-Threshold Found on Validation Set: {best_threshold:.2f} (Val F2: {best_f2:.4f})")
 
-# AUDIT FIX 5.C: Apply Best Threshold strictly to the UNSEEN TEST SET with Hysteresis
+# PATENT CORE: Cost-Aware Handoff Decision Controller
+# Evaluates expected crash penalty of inaction vs physical migration handoff cost
+def compute_cost_aware_migration_decisions(probs, X_subset, hysteresis_preds, c_crash=100.0, c_base=15.0):
+    prio = X_subset['Proxy_PatientPriority'].values.astype(np.float32)
+    ice_delay = X_subset['WebRTC_ICE_Handoff_Delay'].values.astype(np.float32)
+    sess_load = X_subset['Proxy_SessionLoad'].values.astype(np.float32)
+    
+    # 1. Expected Risk of Inaction (P_crash * Base Penalty * Clinical Priority)
+    r_inaction = probs * c_crash * prio
+    
+    # 2. Physical Migration Cost (Base Handoff Cost + ICE delay overhead + Session state transfer payload)
+    c_handoff = c_base + (0.01 * ice_delay) + (0.1 * sess_load)
+    
+    # 3. Decision Rule: Trigger iff Hysteresis is Active AND Expected Risk > Migration Cost
+    cost_satisfied = (r_inaction > c_handoff).astype(int)
+    final_migration_decisions = (hysteresis_preds & cost_satisfied).astype(int)
+    
+    # Suppression stats
+    suppressed_count = (hysteresis_preds == 1) & (cost_satisfied == 0)
+    suppressed_pct = (suppressed_count.sum() / (hysteresis_preds.sum() + 1e-5)) * 100.0
+    return final_migration_decisions, r_inaction, c_handoff, suppressed_pct
+
+# AUDIT FIX 5.C: Apply Best Threshold strictly to the UNSEEN TEST SET with Hysteresis & Cost-Aware Decision Controller
 final_preds_raw = (ensemble_probs_test > best_threshold).astype(int)
 final_pred_df = pd.DataFrame({'pred': final_preds_raw, 'coll': coll_test.values})
 final_pred_df['pred_lag'] = final_pred_df.groupby('coll')['pred'].shift(1).fillna(0).astype(int)
-ensemble_preds = (final_pred_df['pred'] & final_pred_df['pred_lag']).astype(int)
+hysteresis_preds_test = (final_pred_df['pred'] & final_pred_df['pred_lag']).astype(int)
+
+ensemble_preds, r_inaction_test, c_handoff_test, suppressed_pct = compute_cost_aware_migration_decisions(
+    ensemble_probs_test, X_test, hysteresis_preds_test
+)
 
 # --- THE REAL EVALUATION METRICS ON TEST SET ---
 auc_roc = roc_auc_score(y_test, ensemble_probs_test)
@@ -405,6 +476,7 @@ print(f"\n--- FINAL MODEL PERFORMANCE ON {len(y_test)} TEST EVENTS ---")
 print(f"Ensemble AUC-ROC Score:       {auc_roc:.4f}")
 print(f"Ensemble Precision-Recall AUC:{pr_auc:.4f}")
 print(f"Ensemble F1-Score:            {f1:.4f}")
+print(f"Cost-Aware Matrix Suppression: {suppressed_pct:.2f}% of raw alerts suppressed due to cost/overhead tradeoff")
 
 print("\nFinal Confusion Matrix:")
 print("                 Predicted No Violation  | Predicted Violation")
