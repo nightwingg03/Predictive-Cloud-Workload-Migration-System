@@ -1,2 +1,27 @@
+# Local datasets (exceed GitHub's 100 MB file limit)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
 dataset_clean.csv
 dataset_raw.csv
+
+# Generated training artifacts
+*.npy
+cloud_machinery_processed_data.csv
+catboost_info/
+
+# Third-party paper (link arXiv:2308.02358 from README instead)
+2308.02358v1.pdf
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+
+# OS
+.DS_Store
+Thumbs.db

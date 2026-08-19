@@ -1,6 +1,5 @@
 import pandas as pd
 import numpy as np
-import os
 from sklearn.model_selection import train_test_split
 from imblearn.over_sampling import SMOTE
 import xgboost as xgb
@@ -8,16 +7,16 @@ from sklearn.metrics import classification_report, roc_auc_score, f1_score, aver
 import warnings
 warnings.filterwarnings('ignore')
 
-print("1. Loading Data for Ensembling...")
-DATA_DIR = r"c:\Users\harsh\OneDrive\Desktop\14564935"
-INPUT_FILE = os.path.join(DATA_DIR, "telemedicine_processed_data.csv")
-LSTM_PROBS_FILE = os.path.join(DATA_DIR, "lstm_test_probs.npy")
+from paths import LSTM_PROBS, PROCESSED_MACHINE
+
+INPUT_FILE = PROCESSED_MACHINE
+LSTM_PROBS_FILE = LSTM_PROBS
 
 df = pd.read_csv(INPUT_FILE)
 TARGET = 'SLA_Violation'
 FEATURES = [
     'cpu_util_percent', 'mem_util_percent', 'net_in', 'net_out', 'disk_io_percent',
-    'SessionLoad', 'ActiveConsultations', 'PatientPriority', 'Latency',
+    'SessionLoad', 'ActiveWorkloads', 'TaskPriority', 'Latency',
     'CPU_Rolling_Mean', 'CPU_Rolling_Std', 'Latency_Trend_Slope',
     'Session_Density_Ratio', 'CPU_Lag_1', 'CPU_Lag_2', 'CPU_Lag_3', 'TimeOfDay'
 ]
@@ -65,7 +64,7 @@ print("\n3. Soft Voting Ensemble (Averaging XGBoost + LSTM)...")
 ensemble_probs = (xgb_probs * 0.6) + (lstm_probs * 0.4) # Slightly weight XGBoost higher as per research standard
 
 # Determine threshold manually to favor recalling severe violations 
-# (In medicine, we'd rather have a false alarm than a missed crash)
+# (In production, we'd rather have a false alarm than a missed crash)
 THRESHOLD = 0.5
 ensemble_preds = (ensemble_probs > THRESHOLD).astype(int)
 
@@ -82,7 +81,7 @@ print(f"Actual No Viol  | TN: {conf_matrix[0][0]:<20} | FP: {conf_matrix[0][1]}"
 if len(conf_matrix) > 1 and len(conf_matrix[0]) > 1:
      print(f"Actual Viol     | FN: {conf_matrix[1][0]:<20} | TP: {conf_matrix[1][1]}")
 
-print("\nFinal Conclusion on the Clinical Viability:")
+print("\nFinal Conclusion on Operational Reliability:")
 if len(conf_matrix) > 1 and conf_matrix[1][1] == 0:
     print("-> BEWARE: The pipeline accurately runs, but the dataset size is currently too small and imbalanced (only 2 test violations). The model acts safely by predicting 'No Violation'. You must feed this pipeline a much larger dataset chunk (e.g., 500,000 rows) for the Ensemble technique to truly activate.")
 else:

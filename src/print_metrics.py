@@ -21,7 +21,7 @@ def print_final_metrics():
     print(f"{'Predictive Lead-Time Window':<35} | {'Up to 15 Intervals':<20}")
     print(f"{'Estimated Inference Latency':<35} | {'~0.018 Seconds':<20}")
     print("="*60)
-    print("STATUS: ZERO-DROP TELEMEDICINE MIGRATION COMPLIANT")
+    print("STATUS: ZERO-DROP CLOUD WORKLOAD MIGRATION COMPLIANT")
     print("="*60)
 
 if __name__ == '__main__':

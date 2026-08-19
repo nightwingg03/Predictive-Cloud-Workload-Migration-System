@@ -1,6 +1,5 @@
 import pandas as pd
 import numpy as np
-import os
 import torch
 import torch.nn as nn
 from torch.utils.data import Dataset, DataLoader
@@ -11,6 +10,8 @@ from sklearn.metrics import classification_report, roc_auc_score, f1_score, conf
 import time
 
 import warnings
+from paths import resolve_pipeline_input
+
 warnings.filterwarnings('ignore')
 
 # TECH 2: Focal Loss implementation for XGBoost
@@ -28,7 +29,7 @@ def run_experiment(use_tech1=False, use_tech2=False, use_tech3=False):
     print(f"RUNNING CONFIG: Hysteresis(Tech1)={use_tech1} | FocalLoss(Tech2)={use_tech2} | PAR_Features(Tech3)={use_tech3}")
     
     # 1. Load data
-    df = pd.read_csv("dataset_clean.csv")
+    df = pd.read_csv(resolve_pipeline_input())
     df = df.sort_values(by=['time']).reset_index(drop=True)
 
     df['cpu_util_percent'] = df['average_usage_cpus'] * 100

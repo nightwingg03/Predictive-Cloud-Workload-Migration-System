@@ -1,6 +1,8 @@
 import matplotlib.pyplot as plt
 import numpy as np
 
+from paths import FIGURES_DIR
+
 # Set global styling
 plt.style.use('bmh')
 
@@ -33,7 +35,8 @@ def create_confusion_matrix():
     ax.set_title('Test Fold Extrapolations (40,590 Events)', pad=15, fontsize=14, fontweight='bold')
     
     plt.tight_layout()
-    plt.savefig('patent_fig1_confusion_matrix.png', dpi=300, bbox_inches='tight')
+    FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+    plt.savefig(FIGURES_DIR / 'patent_fig1_confusion_matrix.png', dpi=300, bbox_inches='tight')
     plt.close()
 
 def create_metrics_chart():
@@ -54,7 +57,7 @@ def create_metrics_chart():
                 ha='center', va='bottom', fontsize=12, fontweight='bold')
                 
     plt.tight_layout()
-    plt.savefig('patent_fig2_validation_metrics.png', dpi=300, bbox_inches='tight')
+    plt.savefig(FIGURES_DIR / 'patent_fig2_validation_metrics.png', dpi=300, bbox_inches='tight')
     plt.close()
 
 def create_hysteresis_chart():
@@ -93,7 +96,7 @@ def create_hysteresis_chart():
     ax.set_xticks(time_steps)
     
     plt.tight_layout()
-    plt.savefig('patent_fig3_hysteresis_logic.png', dpi=300, bbox_inches='tight')
+    plt.savefig(FIGURES_DIR / 'patent_fig3_hysteresis_logic.png', dpi=300, bbox_inches='tight')
     plt.close()
 
 if __name__ == "__main__":

@@ -1,6 +1,5 @@
 import pandas as pd
 import numpy as np
-import os
 from sklearn.model_selection import train_test_split
 from imblearn.over_sampling import SMOTE
 import xgboost as xgb
@@ -10,18 +9,18 @@ import shap
 import warnings
 warnings.filterwarnings('ignore')
 
-# 1. Load the processed dataset
-DATA_DIR = r"c:\Users\harsh\OneDrive\Desktop\14564935"
-INPUT_FILE = os.path.join(DATA_DIR, "telemedicine_processed_data.csv")
+from paths import PROCESSED_MACHINE
 
-print("1. Loading Telemedicine metrics data...")
+INPUT_FILE = PROCESSED_MACHINE
+
+print("1. Loading Cloud Machinery metrics data...")
 df = pd.read_csv(INPUT_FILE)
 
 # Define Features and Target
 TARGET = 'SLA_Violation'
 FEATURES = [
     'cpu_util_percent', 'mem_util_percent', 'net_in', 'net_out', 'disk_io_percent',
-    'SessionLoad', 'ActiveConsultations', 'PatientPriority', 'Latency',
+    'SessionLoad', 'ActiveWorkloads', 'TaskPriority', 'Latency',
     'CPU_Rolling_Mean', 'CPU_Rolling_Std', 'Latency_Trend_Slope',
     'Session_Density_Ratio', 'CPU_Lag_1', 'CPU_Lag_2', 'CPU_Lag_3', 'TimeOfDay'
 ]
@@ -99,7 +98,7 @@ print(classification_report(y_test, y_pred))
 false_alert_rate = conf_matrix[0][1] / (conf_matrix[0][0] + conf_matrix[0][1])
 missed_violation_rate = conf_matrix[1][0] / (conf_matrix[1][0] + conf_matrix[1][1]) if len(conf_matrix) > 1 else 0
 
-print(f"\nClinical Impact Metrics:")
+print(f"\nOperational Reliability Metrics:")
 print(f"False Alert Rate (Disrupts workflow): {false_alert_rate*100:.2f}%")
 print(f"Missed Violation Rate (Safety hazard): {missed_violation_rate*100:.2f}%")
 

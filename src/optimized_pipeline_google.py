@@ -1,6 +1,5 @@
 import pandas as pd
 import numpy as np
-import os
 import torch
 import torch.nn as nn
 from torch.utils.data import Dataset, DataLoader
@@ -12,16 +11,14 @@ import time
 import multiprocessing
 
 import warnings
+from paths import resolve_pipeline_input
+
 warnings.filterwarnings('ignore')
 
 print("=== STAGE 1: RAM-Optimized Data Loading & Feature Engineering ===")
 start_time = time.time()
 
-DATA_DIR = os.path.dirname(os.path.abspath(__file__))
-INPUT_FILE = os.path.join(DATA_DIR, "dataset_clean.csv")
-if not os.path.exists(INPUT_FILE):
-    DATA_DIR = r"c:\Users\harsh\Desktop\Projects\Cloud Project"
-    INPUT_FILE = os.path.join(DATA_DIR, "dataset_clean.csv")
+INPUT_FILE = resolve_pipeline_input()
 
 def reduce_mem_usage(df):
     """Iterate through all columns and modify data types to reduce memory usage."""
@@ -48,20 +45,20 @@ df = reduce_mem_usage(df)
 if 'time' in df.columns:
     df = df.sort_values(by=['time']).reset_index(drop=True)
 
-# 2. Map Google Borg variables -> Telemedicine Pipeline Variables (FLAW B FIX: Transparent Proxy Disclosure)
-# PATENT REQUIREMENT: Explicitly prefix "Proxy_" to separate raw cloud telemetry from mapped healthcare variables.
+# 2. Map Google Borg variables -> Cloud Machinery Pipeline Variables (FLAW B FIX: Transparent Proxy Disclosure)
+# PATENT REQUIREMENT: Explicitly prefix "Proxy_" to separate raw cloud telemetry from mapped operational variables.
 df['cpu_util_percent'] = df['average_usage_cpus'] * 100
 df['mem_util_percent'] = df['average_usage_memory'] * 100
 
-# Proxy Patient Priority based on Borg Job Priority (scaled to 0.1 - 1.0)
+# Proxy Task Priority based on Borg Job Priority (scaled to 0.1 - 1.0)
 max_prio = df['priority'].max() if df['priority'].max() > 0 else 1
-df['Proxy_PatientPriority'] = (df['priority'] / max_prio).clip(lower=0.1)
+df['Proxy_TaskPriority'] = (df['priority'] / max_prio).clip(lower=0.1)
 
 # Proxy Latency (Hardware Bottlenecks = High Latency)
 df['Proxy_HardwareLatency'] = (df['cycles_per_instruction'].fillna(0) * 0.05) + (df['maximum_usage_cpus'] * 50)
 
-# Proxy Session Load heavily based on memory accesses
-df['Proxy_SessionLoad'] = df['memory_accesses_per_instruction'].fillna(0) + df['mem_util_percent']
+# Proxy Workload I/O Load heavily based on memory accesses
+df['Proxy_WorkloadIO_Load'] = df['memory_accesses_per_instruction'].fillna(0) + df['mem_util_percent']
 
 # FLAW C FIX: User-Level Volatility and Resubmission Tracking
 # The PDF dictates that certain anonymous user collections account for a massive distribution of failures.
@@ -158,27 +155,27 @@ df['CPU_to_Mem_Gap'] = (df['CPU_EMA'] - df['Mem_EMA']).astype(np.float16)
 # We add +1 instead of +1e-5 to avoid exploding division that causes 'inf' in float16
 df['Mem_to_CPU_Ratio'] = (df['mem_util_percent'] / (df['cpu_util_percent'] + 1)).clip(upper=1000).astype(np.float16)
 
-# PATENT REQUIREMENT (35 U.S.C. §101): WebRTC Telemedicine Stream Quality Protocol Features
-# Formulating real-time telecommunications protocol stream variables from cloud physics
-df['WebRTC_PacketLoss_Ratio'] = np.clip((df['Proxy_SessionLoad'] / 100.0) * (1.0 + np.maximum(0, df['Mem_Velocity'])), 0.0, 1.0).astype(np.float16)
+# PATENT REQUIREMENT (35 U.S.C. §101): Cluster Transport Protocol Features
+# Formulating real-time cluster inter-node transport protocol variables from cloud physics
+df['Cluster_PacketLoss_Ratio'] = np.clip((df['Proxy_WorkloadIO_Load'] / 100.0) * (1.0 + np.maximum(0, df['Mem_Velocity'])), 0.0, 1.0).astype(np.float16)
 
 if grp is not None:
-    df['WebRTC_Jitter_Acceleration'] = grp['Proxy_HardwareLatency_Trend_Slope'].diff().fillna(0).astype(np.float16)
+    df['Cluster_Jitter_Acceleration'] = grp['Proxy_HardwareLatency_Trend_Slope'].diff().fillna(0).astype(np.float16)
 else:
-    df['WebRTC_Jitter_Acceleration'] = df['Proxy_HardwareLatency_Trend_Slope'].diff().fillna(0).astype(np.float16)
+    df['Cluster_Jitter_Acceleration'] = df['Proxy_HardwareLatency_Trend_Slope'].diff().fillna(0).astype(np.float16)
 
-df['WebRTC_FrameDrop_Rate'] = np.clip((df['CPU_PAR'] * df['cpu_util_percent']) / 100.0, 0.0, 1.0).astype(np.float16)
-df['WebRTC_ICE_Handoff_Delay'] = np.clip((df['Proxy_HardwareLatency'] * (1.0 + np.abs(df['CPU_MACD']))), 0.0, 10000.0).astype(np.float16)
+df['Cluster_FrameDrop_Rate'] = np.clip((df['CPU_PAR'] * df['cpu_util_percent']) / 100.0, 0.0, 1.0).astype(np.float16)
+df['Cluster_Handoff_Delay'] = np.clip((df['Proxy_HardwareLatency'] * (1.0 + np.abs(df['CPU_MACD']))), 0.0, 10000.0).astype(np.float16)
 
 FEATURES = [
-    'cpu_util_percent', 'mem_util_percent', 'Proxy_PatientPriority', 'Proxy_HardwareLatency', 
-    'Proxy_SessionLoad', 'CPU_EMA', 'Mem_EMA', 'Mem_Velocity', 'Mem_Acceleration', 
+    'cpu_util_percent', 'mem_util_percent', 'Proxy_TaskPriority', 'Proxy_HardwareLatency', 
+    'Proxy_WorkloadIO_Load', 'CPU_EMA', 'Mem_EMA', 'Mem_Velocity', 'Mem_Acceleration', 
     'Mem_to_CPU_Ratio', 'Proxy_HardwareLatency_Trend_Slope', 'CPU_Lag_1',
     'CPU_EMA_Long', 'Mem_EMA_Long', 'CPU_MACD', 'Mem_MACD',
     'CPU_Velocity', 'CPU_Acceleration', 'CPU_Sustained_Effort', 'CPU_to_Mem_Gap',
     'User_Session_Count', 'User_Resubmission_Volatility',
     'CPU_PAR', 'Mem_PAR', 'CPU_Volatility_Score',
-    'WebRTC_PacketLoss_Ratio', 'WebRTC_Jitter_Acceleration', 'WebRTC_FrameDrop_Rate', 'WebRTC_ICE_Handoff_Delay'
+    'Cluster_PacketLoss_Ratio', 'Cluster_Jitter_Acceleration', 'Cluster_FrameDrop_Rate', 'Cluster_Handoff_Delay'
 ]
 
 X = df[FEATURES].replace([np.inf, -np.inf], np.nan).fillna(0)
@@ -283,9 +280,9 @@ test_loader = DataLoader(test_dataset, batch_size=BATCH_SIZE, shuffle=False)
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 print(f"LSTM Training on: {device}")
 
-class TelemedicineLSTM(nn.Module):
+class CloudMachineryLSTM(nn.Module):
     def __init__(self, input_size, hidden_size):
-        super(TelemedicineLSTM, self).__init__()
+        super(CloudMachineryLSTM, self).__init__()
         self.lstm = nn.LSTM(input_size, hidden_size, num_layers=1, batch_first=True)
         self.fc = nn.Linear(hidden_size, 1)
 
@@ -306,7 +303,7 @@ class FocalLoss(nn.Module):
         focal_loss = ((1 - pt) ** self.gamma) * bce_loss
         return torch.mean(focal_loss)
 
-lstm_model = TelemedicineLSTM(input_size=len(FEATURES), hidden_size=32).to(device)
+lstm_model = CloudMachineryLSTM(input_size=len(FEATURES), hidden_size=32).to(device)
 pos_weight_tensor = torch.tensor([scale_weight], dtype=torch.float32).to(device)
 criterion = FocalLoss(pos_weight=pos_weight_tensor, gamma=2.0)
 optimizer = torch.optim.Adam(lstm_model.parameters(), lr=0.005)
@@ -384,8 +381,8 @@ def compute_adaptive_gating_weights(X_df, alpha_min=0.20, alpha_max=0.80):
     cpu_accel = np.abs(X_df['CPU_Acceleration'].values.astype(np.float32))
     mem_accel = np.abs(X_df['Mem_Acceleration'].values.astype(np.float32))
     cpu_par = np.maximum(0.0, X_df['CPU_PAR'].values.astype(np.float32) - 1.0)
-    webrtc_jitter = np.abs(X_df['WebRTC_Jitter_Acceleration'].values.astype(np.float32))
-    webrtc_plr = X_df['WebRTC_PacketLoss_Ratio'].values.astype(np.float32)
+    cluster_jitter = np.abs(X_df['Cluster_Jitter_Acceleration'].values.astype(np.float32))
+    cluster_plr = X_df['Cluster_PacketLoss_Ratio'].values.astype(np.float32)
     
     def robust_norm(arr):
         s = np.std(arr)
@@ -393,8 +390,8 @@ def compute_adaptive_gating_weights(X_df, alpha_min=0.20, alpha_max=0.80):
         
     v_comp = (robust_norm(cpu_macd) + 0.5 * robust_norm(mem_macd) + 
               2.0 * robust_norm(cpu_accel) + 1.0 * robust_norm(mem_accel) + 
-              0.5 * robust_norm(cpu_par) + 1.5 * robust_norm(webrtc_jitter) + 
-              1.0 * robust_norm(webrtc_plr))
+              0.5 * robust_norm(cpu_par) + 1.5 * robust_norm(cluster_jitter) + 
+              1.0 * robust_norm(cluster_plr))
               
     v_score = 1.0 / (1.0 + np.exp(-v_comp))
     alpha_xgb = alpha_max - (alpha_max - alpha_min) * v_score
@@ -436,11 +433,11 @@ print(f"Optimal F2-Threshold Found on Validation Set: {best_threshold:.2f} (Val 
 # PATENT CORE: Cost-Aware Handoff Decision Controller
 # Evaluates expected crash penalty of inaction vs physical migration handoff cost
 def compute_cost_aware_migration_decisions(probs, X_subset, hysteresis_preds, c_crash=100.0, c_base=15.0):
-    prio = X_subset['Proxy_PatientPriority'].values.astype(np.float32)
-    ice_delay = X_subset['WebRTC_ICE_Handoff_Delay'].values.astype(np.float32)
-    sess_load = X_subset['Proxy_SessionLoad'].values.astype(np.float32)
+    prio = X_subset['Proxy_TaskPriority'].values.astype(np.float32)
+    ice_delay = X_subset['Cluster_Handoff_Delay'].values.astype(np.float32)
+    sess_load = X_subset['Proxy_WorkloadIO_Load'].values.astype(np.float32)
     
-    # 1. Expected Risk of Inaction (P_crash * Base Penalty * Clinical Priority)
+    # 1. Expected Risk of Inaction (P_crash * Base Penalty * Task Priority)
     r_inaction = probs * c_crash * prio
     
     # 2. Physical Migration Cost (Base Handoff Cost + ICE delay overhead + Session state transfer payload)
@@ -486,8 +483,8 @@ print(f"Actual Viol     | FN: {conf_matrix[1][0]:<20} | TP: {conf_matrix[1][1]}"
 false_alert_rate = conf_matrix[0][1] / (conf_matrix[0][0] + conf_matrix[0][1])
 missed_violation_rate = conf_matrix[1][0] / (conf_matrix[1][0] + conf_matrix[1][1])
 
-print(f"\nClinical Impact Summary:")
-print(f"-> False Alert Rate: {false_alert_rate*100:.2f}% (Number of times doctors are pinged needlessly)")
-print(f"-> Missed Violation: {missed_violation_rate*100:.2f}% (Number of crashes the AI completely missed)")
+print(f"\nOperational Reliability Summary:")
+print(f"-> False Alert Rate: {false_alert_rate*100:.2f}% (Number of times SREs are alerted needlessly)")
+print(f"-> Missed Violation: {missed_violation_rate*100:.2f}% (Number of workload crashes the AI completely missed)")
 
 print("\nFinal Run Completed Successfully.")

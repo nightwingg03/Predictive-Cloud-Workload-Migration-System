@@ -1,12 +1,13 @@
 import pandas as pd
 import numpy as np
 import re
-import os
+
+from paths import DATA_CLEAN, DATA_PROCESSED_DIR, DATA_RAW
 
 print("1. Loading raw dataset (this might take a minute for 400k rows)...")
-# Load the dataset
-input_file = r"c:\Users\harsh\OneDrive\Desktop\Cloud Project\dataset_raw.csv"
-output_file = r"c:\Users\harsh\OneDrive\Desktop\Cloud Project\dataset_clean.csv"
+input_file = DATA_RAW
+output_file = DATA_CLEAN
+DATA_PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 
 # Load with low_memory=False to prevent mixed-type warnings on messy columns
 df = pd.read_csv(input_file, low_memory=False)

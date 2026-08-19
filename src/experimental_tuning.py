@@ -1,6 +1,5 @@
 import pandas as pd
 import numpy as np
-import os
 import torch
 import torch.nn as nn
 from torch.utils.data import Dataset, DataLoader
@@ -19,9 +18,9 @@ optuna.logging.set_verbosity(optuna.logging.WARNING)
 # ==========================================
 # 1. LOAD & PREP (From Current Optimized Pipeline)
 # ==========================================
-print("Loading and Engineering Features...")
-DATA_DIR = r"c:\Users\harsh\OneDrive\Desktop\Cloud Project"
-INPUT_FILE = os.path.join(DATA_DIR, "dataset_clean.csv")
+from paths import resolve_pipeline_input
+
+INPUT_FILE = resolve_pipeline_input()
 
 def reduce_mem_usage(df):
     for col in df.columns:
@@ -44,7 +43,7 @@ if 'time' in df.columns:
 
 df['cpu_util_percent'] = df['average_usage_cpus'] * 100
 df['mem_util_percent'] = df['average_usage_memory'] * 100
-df['PatientPriority'] = (df['priority'] / (df['priority'].max() if df['priority'].max() > 0 else 1)).clip(lower=0.1)
+df['TaskPriority'] = (df['priority'] / (df['priority'].max() if df['priority'].max() > 0 else 1)).clip(lower=0.1)
 df['Latency'] = (df['cycles_per_instruction'].fillna(0) * 0.05) + (df['maximum_usage_cpus'] * 50)
 df['SessionLoad'] = df['memory_accesses_per_instruction'].fillna(0) + df['mem_util_percent']
 
@@ -70,7 +69,7 @@ df['Mem_to_CPU_Ratio'] = (df['mem_util_percent'] / (df['cpu_util_percent'] + 1))
 df['Latency_Trend_Slope'] = df['Latency'].diff().fillna(0).astype(np.float16)
 df['CPU_Lag_1'] = df['cpu_util_percent'].shift(1).fillna(0).astype(np.float16)
 
-FEATURES = ['cpu_util_percent', 'mem_util_percent', 'PatientPriority', 'Latency', 'SessionLoad', 
+FEATURES = ['cpu_util_percent', 'mem_util_percent', 'TaskPriority', 'Latency', 'SessionLoad', 
             'CPU_EMA', 'Mem_EMA', 'Mem_Velocity', 'Mem_Acceleration', 'Mem_to_CPU_Ratio', 'Latency_Trend_Slope', 
             'CPU_Lag_1', 'CPU_EMA_Long', 'Mem_EMA_Long', 'CPU_MACD', 'Mem_MACD', 'CPU_Velocity', 
             'CPU_Acceleration', 'CPU_Sustained_Effort', 'CPU_to_Mem_Gap']
@@ -93,9 +92,9 @@ class TimeSeriesDataset(Dataset):
     def __getitem__(self, idx):
         return self.data[idx : idx + self.window], self.labels[idx + self.window]
 
-class TelemedicineLSTM(nn.Module):
+class CloudMachineryLSTM(nn.Module):
     def __init__(self, input_size, hidden_size):
-        super(TelemedicineLSTM, self).__init__()
+        super(CloudMachineryLSTM, self).__init__()
         self.lstm = nn.LSTM(input_size, hidden_size, num_layers=1, batch_first=True)
         self.fc = nn.Linear(hidden_size, 1)
     def forward(self, x):
@@ -135,7 +134,7 @@ def train_and_eval(train_idx, test_idx, xgb_params=None, xgb_weight=0.6, return_
     train_loader = DataLoader(TimeSeriesDataset(X_tr_sc, y_train), batch_size=512, shuffle=True, num_workers=0)
     
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    lstm = TelemedicineLSTM(len(FEATURES), 32).to(device)
+    lstm = CloudMachineryLSTM(len(FEATURES), 32).to(device)
     criterion = FocalLoss(torch.tensor([scale_weight_val], dtype=torch.float32).to(device))
     optimizer = torch.optim.Adam(lstm.parameters(), lr=0.01)
     

@@ -1,6 +1,5 @@
 import pandas as pd
 import numpy as np
-import os
 import torch
 import torch.nn as nn
 from sklearn.model_selection import train_test_split
@@ -9,9 +8,9 @@ from sklearn.metrics import classification_report, roc_auc_score, f1_score, conf
 import warnings
 warnings.filterwarnings('ignore')
 
-# 1. Configuration and hyperparameters
-DATA_DIR = r"c:\Users\harsh\OneDrive\Desktop\14564935"
-INPUT_FILE = os.path.join(DATA_DIR, "telemedicine_processed_data.csv")
+from paths import LSTM_PROBS, PROCESSED_MACHINE
+
+INPUT_FILE = PROCESSED_MACHINE
 WINDOW_SIZE = 15 # 15-step sliding window (75 minutes of history)
 BATCH_SIZE = 64
 EPOCHS = 10
@@ -24,7 +23,7 @@ df = pd.read_csv(INPUT_FILE)
 TARGET = 'SLA_Violation'
 FEATURES = [
     'cpu_util_percent', 'mem_util_percent', 'net_in', 'net_out', 'disk_io_percent',
-    'SessionLoad', 'ActiveConsultations', 'PatientPriority', 'Latency',
+    'SessionLoad', 'ActiveWorkloads', 'TaskPriority', 'Latency',
     'CPU_Rolling_Mean', 'CPU_Rolling_Std', 'Latency_Trend_Slope',
     'Session_Density_Ratio'
 ]
@@ -68,9 +67,9 @@ train_loader = DataLoader(TensorDataset(X_train_t, y_train_t), batch_size=BATCH_
 test_loader = DataLoader(TensorDataset(X_test_t, y_test_t), batch_size=BATCH_SIZE, shuffle=False)
 
 # 4. Define the LSTM Model
-class TelemedicineLSTM(nn.Module):
+class CloudMachineryLSTM(nn.Module):
     def __init__(self, input_size, hidden_size, num_layers):
-        super(TelemedicineLSTM, self).__init__()
+        super(CloudMachineryLSTM, self).__init__()
         self.lstm = nn.LSTM(input_size, hidden_size, num_layers, batch_first=True, dropout=0.2)
         
         # fully connected layers
@@ -90,7 +89,7 @@ class TelemedicineLSTM(nn.Module):
         out = self.fc2(out)
         return out
 
-model = TelemedicineLSTM(input_size=len(FEATURES), hidden_size=64, num_layers=2)
+model = CloudMachineryLSTM(input_size=len(FEATURES), hidden_size=64, num_layers=2)
 criterion = nn.BCEWithLogitsLoss(pos_weight=pos_weight) # Handles Imbalance natively via weighting
 optimizer = torch.optim.Adam(model.parameters(), lr=LEARNING_RATE)
 
@@ -141,5 +140,6 @@ print(classification_report(y_test, y_pred))
 
 # Save the predictions so we can ensemble them with XGBoost later
 print("\n4. Saving LSTM predictions for Ensembling...")
-np.save(os.path.join(DATA_DIR, "lstm_test_probs.npy"), y_pred_probs)
+LSTM_PROBS.parent.mkdir(parents=True, exist_ok=True)
+np.save(LSTM_PROBS, y_pred_probs)
 print("LSTM processing complete!")
