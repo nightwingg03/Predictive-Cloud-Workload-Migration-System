@@ -1,9 +1,9 @@
-# DATA ARCHITECTURE & FEATURE ENGINEERING (PATENT SPECIFICATION)
+# Data architecture and feature engineering
 
 ## 1. Context, Mapping, and Cloud Data Framework
-This invention relies upon the heavily researched **2019 Google Borg Cluster Trace**. This dataset operates as a rigorously accurate scale surrogate for unpredictable, heavily loaded, and latency-sensitive cloud computing workload states.
+This project uses the **2019 Google Borg Cluster Trace** as a scale surrogate for overloaded, latency-sensitive cloud workload states.
 
-To establish semantic accuracy for patent defense, cloud-provider infrastructure variables are mapped into proxy operational variables:
+Cloud-provider infrastructure variables are mapped into proxy operational variables:
 
 *   `average_usage_cpus` -> **`cpu_util_percent`**. The computational power required for the active container workload.
 *   `average_usage_memory` -> **`mem_util_percent`**. The RAM dedicated to maintaining live services and memory caches.
@@ -48,8 +48,8 @@ Servers do not crash symmetrically; certain configurations or users present heav
 
 ---
 
-## 3. Real-Time Cluster Transport Protocol Mapping (35 U.S.C. §101 Defense)
-To satisfy patent subject matter eligibility requirements under 35 U.S.C. §101, cloud physical metrics are mapped to explicit telecommunication and inter-node cluster transport variables:
+## 3. Real-time cluster transport mapping
+Physical cloud metrics are also expressed as inter-node transport-style variables so the controller can reason about congestion during a handoff:
 *   **`Cluster_PacketLoss_Ratio` (PLR):** Modeled from `Proxy_WorkloadIO_Load` and memory velocity to track inter-node packet drops under buffer congestion.
 *   **`Cluster_Jitter_Acceleration` (JA):** 2nd derivative packet delay variation calculated from differential latency slope.
 *   **`Cluster_FrameDrop_Rate` (FDR):** Service execution frame drop percentage driven by Peak-to-Average CPU exertion.

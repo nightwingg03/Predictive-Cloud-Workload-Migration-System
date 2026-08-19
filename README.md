@@ -1,12 +1,16 @@
-# Asymmetric Dual-Engine Predictive Architecture for Cloud Machinery
+# Predictive Cloud Workload Migration System
 
-An early-warning system for **zero-drop cloud workload and microservice migration**. It forecasts SLA violations before a node fails by combining a fast tabular model (XGBoost + focal loss) with a 15-step LSTM, then filters alarms with adaptive kinematic gating, hysteresis debouncing, and a cost-aware handoff controller.
+A machine-learning early-warning system that forecasts SLA risk on cloud nodes and triggers **workload migration before a crash**, instead of reacting after a load balancer threshold is already breached.
 
-Existing load balancers react after a hardware threshold is already breached. This pipeline treats telemetry as kinematics (velocity, acceleration, MACD-style divergence, peak-to-average burstiness) so orchestration can migrate live containers **before** the crash, while suppressing transient noise that would otherwise create SRE alarm fatigue.
+The system scores each machine from a current telemetry snapshot (XGBoost) and a 15-step usage history (LSTM), then decides whether a handoff is worth the cost. Transient spikes are filtered with hysteresis so operators are not flooded with false alarms.
+
+## Why it exists
+
+In production clusters, a node eviction or hardware collapse can drop live containers and violate SLAs. Reactive autoscaling and load balancing act too late. This project treats CPU, memory, and related Borg-style telemetry as kinematics (velocity, acceleration, MACD-style divergence, burstiness) so orchestration can move work to a healthy node with a short lead time.
 
 ## Results (chronological held-out test fold)
 
-Reported on 40,590 out-of-sample events from the 2019 Google Borg surrogate (see [docs/PROJECT_MASTER_REPORT.md](docs/PROJECT_MASTER_REPORT.md)):
+Reported on 40,590 out-of-sample events using a 2019 Google Borg surrogate (see [docs/PROJECT_MASTER_REPORT.md](docs/PROJECT_MASTER_REPORT.md)):
 
 | Metric | Value |
 | --- | --- |
@@ -16,7 +20,7 @@ Reported on 40,590 out-of-sample events from the 2019 Google Borg surrogate (see
 | Cost-matrix suppression | 37.45% of low-utility alerts |
 | Threat capture | > 93% of impending hardware/SLA crashes, up to 15 ticks ahead |
 
-`src/print_metrics.py` still prints an **older fold snapshot** (AUC-ROC 0.8968, PR-AUC 0.7605). Use the table above and the master report for the numbers cited in the architecture write-up.
+`src/print_metrics.py` still prints an older fold snapshot (AUC-ROC 0.8968, PR-AUC 0.7605). Use the table above for the numbers in the write-up.
 
 ![Confusion matrix on the test fold](figures/patent_fig1_confusion_matrix.png)
 
@@ -24,28 +28,28 @@ Reported on 40,590 out-of-sample events from the 2019 Google Borg surrogate (see
 
 ![Hysteresis / signal debouncing](figures/patent_fig3_hysteresis_logic.png)
 
-## Architecture
+## How it works
 
-1. **Anti-leakage prep** — `groupby(collection_id)` for lags/derivatives; chronological 80/10/10 split; scalers fit on train only.
-2. **Tabular core** — XGBoost on the current snapshot with an alpha-gamma focal-loss objective.
-3. **Temporal core** — `CloudMachineryLSTM` over 15-step windows, with sequence bounds that cannot cross machines.
-4. **Gating and control** — volatility-based mix of the two engines, F2 threshold tuned on validation, two-tick hysteresis, cost-aware handoff.
+1. **Leakage-safe prep** — lags and derivatives stay inside each `collection_id`; chronological 80/10/10 split; scalers fit on train only.
+2. **Snapshot model** — XGBoost with a focal-loss objective on the current state.
+3. **Sequence model** — LSTM over 15-step windows that cannot cross machines.
+4. **Migration controller** — mix the two scores by volatility, apply an F2 threshold tuned on validation, require two consecutive ticks (hysteresis), then compare inaction risk vs handoff cost.
 
 Details: [docs/pipeline_summary.md](docs/pipeline_summary.md) · [docs/data_and_features_guide.md](docs/data_and_features_guide.md) · [docs/PROJECT_MASTER_REPORT.md](docs/PROJECT_MASTER_REPORT.md)
 
-The Borg trace methodology is described in [arXiv:2308.02358](https://arxiv.org/abs/2308.02358) (the PDF is not shipped in this repo).
+Borg trace methodology: [arXiv:2308.02358](https://arxiv.org/abs/2308.02358).
 
 ## Repository layout
 
 ```
 .
-├── src/                  # all Python (production pipeline + legacy experiments)
+├── src/                  # pipeline, experiments, and figure generation
 ├── data/
 │   ├── samples/          # committed: google_borg_safe_sample.csv (~3 MB)
 │   ├── raw/              # local only: dataset_raw.csv
-│   └── processed/        # local only: dataset_clean.csv and generated CSVs
+│   └── processed/        # local only: dataset_clean.csv
 ├── docs/                 # architecture, features, full audit
-└── figures/              # patent-style diagrams
+└── figures/              # evaluation diagrams
 ```
 
 ## Setup
@@ -59,7 +63,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Place large CSVs as described in [data/README.md](data/README.md). Run scripts from the **repository root** so `from paths import ...` resolves (`sys.path[0]` is `src/` when you invoke `python src/...`).
+Place large CSVs as described in [data/README.md](data/README.md). Run scripts from the repository root:
 
 ```bash
 python src/print_metrics.py
@@ -67,10 +71,4 @@ python src/generate_diagrams.py
 python src/optimized_pipeline_google.py
 ```
 
-The production pipeline loads `data/processed/dataset_clean.csv` when present; otherwise it falls back to `data/samples/google_borg_safe_sample.csv` and warns that sample runs are **not** the 40,590-row test fold.
-
-Legacy scripts (`src/data_cleaner.py`, `src/data_pipeline.py`, `src/model_training_*.py`, `src/experimental_*.py`) remain for ablation and earlier Alibaba-style machinery features.
-
-## License
-
-No license file is included yet. Add one before a public GitHub upload if you intend to grant reuse rights.
+The production pipeline loads `data/processed/dataset_clean.csv` when present; otherwise it falls back to `data/samples/google_borg_safe_sample.csv` and warns that sample runs are not the 40,590-row test fold.

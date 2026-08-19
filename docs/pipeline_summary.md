@@ -1,16 +1,15 @@
-# PREDICTIVE ARCHITECTURE FOR ZERO-DROP CLOUD WORKLOAD MIGRATION
-## PATENT SUMMARY & ARCHITECTURAL BLUEPRINT
+# Predictive Cloud Workload Migration System
+## Architectural summary
 
-**Inventor / Architect:** Handled under College / University Proceedings
-**Domain:** Cloud Computing, Machine Learning, Predictive Maintenance, Distributed Systems Reliability
-**Core Invention:** An Asymmetric Dual-Engine Predictive Architecture designed for Zero-Drop Cloud Workload & Microservice Migration through hardware kinematics, focal-loss guided algorithmic optimization, adaptive kinematic gating, and temporal signal debouncing.
+**Domain:** Cloud computing, machine learning, predictive maintenance, distributed systems reliability  
+**Goal:** Forecast node-level SLA risk early enough to migrate containers and microservices before a crash, using hardware kinematics, focal-loss training, adaptive gating, and temporal debounce.
 
 ---
 
-### I. BACKGROUND OF THE INVENTION
-In critical cloud computing environments, the sudden eviction or crashing of a computing node can lead to catastrophic SLA violations and service interruptions. Existing load-balancers and orchestration clusters react *after* a hardware threshold is reached. The present invention introduces a Machine Learning (ML) predictive mechanism that acts as an early-warning radar. It seamlessly evaluates live tabular snapshots alongside contiguous temporal momentum arrays to mathematically foresee an impending crash up to a 15-minute lead-time interval, enabling orchestration layers to migrate active container workloads to a healthy server *before* an SLA violation occurs. 
+### I. BACKGROUND
+In critical cloud computing environments, the sudden eviction or crashing of a computing node can lead to catastrophic SLA violations and service interruptions. Existing load-balancers and orchestration clusters react *after* a hardware threshold is reached. This system is an ML early-warning radar. It evaluates live tabular snapshots alongside contiguous temporal momentum arrays to foresee an impending crash up to a 15-minute lead-time interval, so orchestration can migrate active container workloads to a healthy server *before* an SLA violation occurs.
 
-To prevent "alarm fatigue" (excessive false positives), the invention introduces an Adaptive Kinematic Gating mechanism, F2-Beta threshold optimization, and incorporates electrical engineering concepts (Hysteresis) alongside a Cost-Aware Decision Controller to isolate transient hardware noise from real cascading hardware failures.
+To prevent alarm fatigue (excessive false positives), it uses Adaptive Kinematic Gating, F2-Beta threshold optimization, hysteresis, and a Cost-Aware Decision Controller to isolate transient hardware noise from real cascading failures.
 
 ---
 

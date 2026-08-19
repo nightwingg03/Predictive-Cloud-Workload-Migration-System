@@ -2,6 +2,8 @@
 
 Large Borg extracts exceed GitHub’s 100 MB file limit and are **not** committed. Only a small sample is in git.
 
+This folder supports the **Predictive Cloud Workload Migration System**.
+
 ## Committed
 
 | File | Location | Approx. size |
