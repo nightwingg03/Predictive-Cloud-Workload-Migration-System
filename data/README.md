@@ -10,7 +10,13 @@ This folder supports the **Predictive Cloud Workload Migration System**.
 | --- | --- | --- |
 | `google_borg_safe_sample.csv` | `data/samples/` | ~3 MB |
 
-Use this file to smoke-test parsers and `src/optimized_pipeline_google.py`. It is **not** the evaluation set behind the reported 40,590-row test fold.
+It has only 6 columns (`time`, `priority`, `machine_id`, `failed`, `PatientPriority`, `SLA_Violation`), so `src/optimized_pipeline_google.py` cannot run on it.
+
+## Where the data came from
+
+`dataset_raw.csv` is the same size (328,310,714 bytes) as the file in the Kaggle upload [Google 2019 Cluster sample](https://www.kaggle.com/datasets/derrickmwiti/google-2019-cluster-sample) by Derrick Mwiti (2022). The contents have not been compared. Kaggle lists it as **CC BY-NC-SA 4.0** (non-commercial, share alike); Google publishes the underlying trace as CC BY 4.0. The upload does not say how usage records were joined to events, and the join is not time-aligned (see `src/audit_data.py`).
+
+All sample rows match rows of `dataset_raw.csv` on the four shared columns, so treat the sample as covered by the same licence.
 
 ## Local only (gitignored)
 

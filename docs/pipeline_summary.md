@@ -1,13 +1,15 @@
 # Predictive Cloud Workload Migration System
 ## Architectural summary
 
+> **Results withdrawn (December 2026).** This document describes the intended design. The dataset behind it pairs each event with CPU/memory readings from a different time, so no performance, lead-time or leakage-safety claim here holds. See [PUBLICATION_ASSESSMENT.md](PUBLICATION_ASSESSMENT.md).
+
 **Domain:** Cloud computing, machine learning, predictive maintenance, distributed systems reliability  
 **Goal:** Forecast node-level SLA risk early enough to migrate containers and microservices before a crash, using hardware kinematics, focal-loss training, adaptive gating, and temporal debounce.
 
 ---
 
 ### I. BACKGROUND
-In critical cloud computing environments, the sudden eviction or crashing of a computing node can lead to catastrophic SLA violations and service interruptions. Existing load-balancers and orchestration clusters react *after* a hardware threshold is reached. This system is an ML early-warning radar. It evaluates live tabular snapshots alongside contiguous temporal momentum arrays to foresee an impending crash up to a 15-minute lead-time interval, so orchestration can migrate active container workloads to a healthy server *before* an SLA violation occurs.
+In critical cloud computing environments, the sudden eviction or crashing of a computing node can lead to catastrophic SLA violations and service interruptions. Existing load-balancers and orchestration clusters react *after* a hardware threshold is reached. This system is an ML early-warning radar. It evaluates live tabular snapshots alongside contiguous temporal momentum arrays with the aim of warning orchestration early enough to move workloads first. No lead time has been demonstrated.
 
 To prevent alarm fatigue (excessive false positives), it uses Adaptive Kinematic Gating, F2-Beta threshold optimization, hysteresis, and a Cost-Aware Decision Controller to isolate transient hardware noise from real cascading failures.
 
@@ -16,10 +18,10 @@ To prevent alarm fatigue (excessive false positives), it uses Adaptive Kinematic
 ### II. STAGE-BY-STAGE SYSTEM ARCHITECTURE
 
 #### Stage 1: Anti-Leakage Data Preparation & Isolation Engine
-To act as a legally and scientifically defensible system, the data ingestion layer aggressively prevents "Look-Ahead Bias" (using future data to predict the past).
+This stage tries to limit look-ahead bias (using future data to predict the past). It does not succeed on the current dataset.
 *   **Memory Triage & Scaling:** Employs dynamic memory downcasting mapping float64/32 into lightweight float16/int8 frameworks to enable edge-hardware viability. Standardization logic (Robust Scalers) are strictly `.fit()` on the training folds and passively applied (`.transform()`) to subsequent datasets to prevent baseline structural leakage.
 *   **Strict Causal Sub-Routing:** The pipeline isolates tracking metrics utilizing discrete `groupby(collection_id)` operators. Rolling windows, velocity trackers, and shifts mathematically reset at the perimeter of each physical machine, preventing Server A's final shutdown state from corrupting the launch state of Server B.
-*   **Temporal Causal Splitting:** Dataset folds (Train/Validation/Test) are partitioned chronologically (`shuffle=False`), permanently destroying the standard but flawed industry practice of randomly dispersing test data backwards and forwards through time.
+*   **Splitting:** folds are cut with `shuffle=False`, but rows are first sorted by job ID, so the split is not chronological.
 *   **Cluster Transport Protocol Features:** Formulates real-time inter-node transport variables (`Cluster_PacketLoss_Ratio`, `Cluster_Jitter_Acceleration`, `Cluster_FrameDrop_Rate`, `Cluster_Handoff_Delay`).
 
 #### Stage 2: The "Tabular Core" (Ultra-Fast XGBoost)
@@ -41,12 +43,6 @@ This final operational stage dictates whether a container session is securely mi
 
 ---
 
-### III. SCIENTIFIC VALIDATION METRICS
-Utilizing the 2019 Google Borg telemetry database as a proven surrogate for asynchronous server exhaustion, the system's isolated and sequentially untouched Testing Fold demonstrated elite stability outperforming generic predictive frameworks.
+### III. RESULTS
 
-**Validated Operational Benchmarks (40,590 Out-of-Sample Validation Queries):**
-*   **Area Under ROC Curve (AUC-ROC):** 0.9100
-*   **Precision-Recall AUC (PR-AUC):** 0.7828 (Record High)
-*   **False Alert Rate:** 11.55% (Halved SRE alarm fatigue)
-*   **Cost Matrix Suppression:** 37.45% of raw alerts safely suppressed
-*   **Overall Threat Suppression Rate:** > 93% captured impending hardware/SLA crashes up to 15 predictive ticks in advance.
+Withdrawn. See the notice at the top.

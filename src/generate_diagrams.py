@@ -1,3 +1,4 @@
+"""WITHDRAWN: draws figures from typed-in numbers, not from model output. Do not cite them."""
 import matplotlib.pyplot as plt
 import numpy as np
 

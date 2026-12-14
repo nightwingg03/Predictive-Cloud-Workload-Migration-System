@@ -1,5 +1,7 @@
 # Data architecture and feature engineering
 
+> **Results withdrawn (December 2026).** This document describes the intended design. The dataset behind it pairs each event with CPU/memory readings from a different time, so no performance, lead-time or leakage-safety claim here holds. See [PUBLICATION_ASSESSMENT.md](PUBLICATION_ASSESSMENT.md).
+
 ## 1. Context, Mapping, and Cloud Data Framework
 This project uses the **2019 Google Borg Cluster Trace** as a scale surrogate for overloaded, latency-sensitive cloud workload states.
 
@@ -13,12 +15,12 @@ Cloud-provider infrastructure variables are mapped into proxy operational variab
 
 ### Target Mapping: Predictive "Danger Zones"
 Predicting an instantaneous point of failure (+1) offers minimal migration value and suffers mathematical rigidity. To facilitate live migration, the target array expands into an operational horizon window:
-*   `Target_Next_Step_Violation`: Triggers an active state if a crash (`failed`) physically realizes at `shift(-1)`, `shift(-2)`, or `shift(-3)`. This translates directly into a continuous 15-minute operational *Danger Zone* where early migration can safely occur over stable infrastructure.
+*   `Target_Next_Step_Violation`: Triggers an active state if a crash (`failed`) physically realizes at `shift(-1)`, `shift(-2)`, or `shift(-3)`. The horizon is the next 3 rows of the same job, which is not a fixed length of time.
 
 ---
 
 ## 2. Advanced Feature Engineering & Signal Extrapolations
-Algorithms function exponentially faster when granted the mathematical vocabulary of physical laws. All sequential manipulations are bound tightly by `groupby('collection_id')` to legally intercept inter-machinic contamination.
+Algorithms function exponentially faster when granted the mathematical vocabulary of physical laws. All sequential manipulations are bound tightly by `groupby('collection_id')` which separates jobs, not machines.
 
 ### A. Infrastructure Kinematics (Rates of Change)
 Rather than focusing solely on capacity maximums (e.g., 99% CPU), the vectors track velocity patterns to flag runaway leaks before the ceiling is impacted:
